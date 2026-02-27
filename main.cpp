@@ -6,9 +6,8 @@
 const unsigned int SCR_WIDTH = 800;
 const unsigned int SCR_HEIGHT = 600;
 
-float carPosition = 0.0f; // „Êﬁ⁄ «·”Ì«—… ⁄·Ï „ÕÊ— X
+float carPosition = 0.0f;
 
-// Vertex Shader
 const char* vertexShaderSource = "#version 330 core\n"
 "layout (location = 0) in vec3 aPos;\n"
 "uniform float xOffset;\n"
@@ -17,12 +16,12 @@ const char* vertexShaderSource = "#version 330 core\n"
 "   gl_Position = vec4(aPos.x + xOffset, aPos.y, aPos.z, 1.0);\n"
 "}\0";
 
-// Fragment Shader
 const char* fragmentShaderSource = "#version 330 core\n"
 "out vec4 FragColor;\n"
+"uniform vec4 ourColor;\n"
 "void main()\n"
 "{\n"
-"   FragColor = vec4(0.2, 0.6, 0.8, 1.0);\n"
+"   FragColor = ourColor;\n"
 "}\0";
 
 void processInput(GLFWwindow* window)
@@ -30,11 +29,9 @@ void processInput(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
 
-    //  Õ—Ìﬂ Ì„Ì‰
     if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
         carPosition += 0.001f;
 
-    //  Õ—Ìﬂ Ì”«—
     if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
         carPosition -= 0.001f;
 }
@@ -46,26 +43,15 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "Car Project", NULL, NULL);
-    if (window == NULL)
-    {
-        std::cout << "Failed to create window\n";
-        glfwTerminate();
-        return -1;
-    }
-
+    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "Car With Wheels", NULL, NULL);
     glfwMakeContextCurrent(window);
 
     glewExperimental = GL_TRUE;
-    if (glewInit() != GLEW_OK)
-    {
-        std::cout << "Failed to init GLEW\n";
-        return -1;
-    }
+    glewInit();
 
     glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
 
-    // «·‘Ìœ—
+    // Shader compilation
     unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER);
     glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
     glCompileShader(vertexShader);
@@ -82,16 +68,34 @@ int main()
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-    // Ã”„ «·”Ì«—… („” ÿÌ· = „À·ÀÌ‰)
+    // «·”Ì«—… + «·⁄Ã·« 
     float vertices[] = {
-        // «·Ã”„
+        // Ã”„ «·”Ì«—…
         -0.4f, -0.2f, 0.0f,
          0.4f, -0.2f, 0.0f,
          0.4f,  0.0f, 0.0f,
 
-         -0.4f, -0.2f, 0.0f,
-          0.4f,  0.0f, 0.0f,
-         -0.4f,  0.0f, 0.0f
+        -0.4f, -0.2f, 0.0f,
+         0.4f,  0.0f, 0.0f,
+        -0.4f,  0.0f, 0.0f,
+
+        // «·⁄Ã·… «·Ì”—Ï
+        -0.3f, -0.3f, 0.0f,
+        -0.2f, -0.3f, 0.0f,
+        -0.2f, -0.2f, 0.0f,
+
+        -0.3f, -0.3f, 0.0f,
+        -0.2f, -0.2f, 0.0f,
+        -0.3f, -0.2f, 0.0f,
+
+        // «·⁄Ã·… «·Ì„‰Ï
+         0.2f, -0.3f, 0.0f,
+         0.3f, -0.3f, 0.0f,
+         0.3f, -0.2f, 0.0f,
+
+         0.2f, -0.3f, 0.0f,
+         0.3f, -0.2f, 0.0f,
+         0.2f, -0.2f, 0.0f
     };
 
     unsigned int VBO, VAO;
@@ -99,7 +103,6 @@ int main()
     glGenBuffers(1, &VBO);
 
     glBindVertexArray(VAO);
-
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
@@ -115,12 +118,20 @@ int main()
 
         glUseProgram(shaderProgram);
 
-        // ≈—”«· „Êﬁ⁄ «·”Ì«—… ··‘Ìœ—
         int xLocation = glGetUniformLocation(shaderProgram, "xOffset");
         glUniform1f(xLocation, carPosition);
 
+        int colorLocation = glGetUniformLocation(shaderProgram, "ourColor");
+
         glBindVertexArray(VAO);
+
+        // Ã”„ «·”Ì«—… (√“—ﬁ)
+        glUniform4f(colorLocation, 0.2f, 0.6f, 0.8f, 1.0f);
         glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        // «·⁄Ã·«  (√”Êœ)
+        glUniform4f(colorLocation, 0.0f, 0.0f, 0.0f, 1.0f);
+        glDrawArrays(GL_TRIANGLES, 6, 12);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
